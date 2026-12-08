@@ -34,10 +34,23 @@ button:hover{filter:brightness(.9)}button:disabled{opacity:.4;cursor:not-allowed
 .footnote{text-align:center;margin:15px 0 0;color:#999;font-size:11px;line-height:1.5}
 @media(max-width:767px){.diagram{grid-template-columns:repeat(var(--columns),minmax(70px,1fr));min-width:calc(var(--columns) * 75px);gap:5px}.cell{font-size:12px}}
 @media(max-width:560px){body{padding:12px 9px 28px}.container{padding:19px 15px}.summary-grid{gap:8px}.summary-card{padding:12px}.meta-item{flex:1 1 110px}.cell{min-height:68px;font-size:12px}.top-panel,.top-cap{min-height:59px}}
+/* Pasek ViPlex jest integralną częścią dolnej krawędzi kafelka. */
+.summary-card.physical-card{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.physical-card-content{padding:15px;flex:1}
+.viplex-strip{background:#0870c5;color:#fff;padding:8px 10px;font-size:12px;font-weight:700;line-height:1.35;text-align:center}
+.diagram-empty{text-align:center;color:var(--muted);font-size:14px;margin:24px 0}
+[hidden]{display:none!important}
+@media(max-width:560px){.summary-card.physical-card{padding:0}.physical-card-content{padding:12px}.viplex-strip{font-size:11px;padding:7px 5px}}
+/* Kopiowanie: główna akcja oraz dwa przyciski pomocnicze. */
+.copy-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:650px;margin:17px auto 0}
+.copy-actions .copy-button{grid-column:1/-1}
+.copy-actions .copy-secondary{background:#293a31;border:1px solid #47745a;color:#d9efe1;min-width:0;padding:10px 6px}
+.copy-actions button:focus-visible{outline:2px solid #8ad2a7;outline-offset:3px}
+.copy-actions button:disabled:hover{filter:none}
 </style>
 </head>
 <body>
-<div class="version">v1.2</div>
+<div class="version">v1.5</div>
 <main>
 <div class="container">
 <header><h1>Kalkulator ścianek LED</h1><p class="subtitle">Konfiguracja niestandardowego ekranu w NovaLCT</p></header>
@@ -46,7 +59,7 @@ button:hover{filter:brightness(.9)}button:disabled{opacity:.4;cursor:not-allowed
 <label class="field-label" for="wallCount">Wybierz liczbę ścianek:</label>
 <div class="quantity-control">
 <button class="step-button" id="decreaseButton" type="button" aria-label="Zmniejsz liczbę ścianek">−</button>
-<input type="number" id="wallCount" min="1" max="7" step="1" value="1" inputmode="numeric">
+<input type="number" id="wallCount" min="1" max="7" step="1" value="" inputmode="numeric" autocomplete="off">
 <button class="step-button" id="increaseButton" type="button" aria-label="Zwiększ liczbę ścianek">+</button>
 </div>
 <p class="hint">Możesz wpisać liczbę ręcznie lub użyć przycisków. Dostępnych maksymalnie 7 ścianek.</p>
@@ -56,20 +69,28 @@ button:hover{filter:brightness(.9)}button:disabled{opacity:.4;cursor:not-allowed
 <section class="section" aria-live="polite">
 <h2>Wynik konfiguracji</h2>
 <div class="summary-grid">
-<div class="summary-card"><span class="label">Rozdzielczość fizyczna</span><strong id="physicalResolution">256 × 528 px</strong></div>
-<div class="summary-card"><span class="label">Rozdzielczość logiczna NovaLCT</span><strong id="novaResolution">258 × 528 px</strong></div>
+<div class="summary-card physical-card">
+<div class="physical-card-content"><span class="label">Rozdzielczość fizyczna</span><strong id="physicalResolution">—</strong></div>
+<div class="viplex-strip">Rozdzielczość materiału w ViPlex</div>
 </div>
-<div class="controller-card"><span class="label">Wymagany kontroler</span><strong id="controller">Co najmniej TB2</strong></div>
-<div class="actions"><button type="button" class="copy-button" id="copyButton">Kopiuj rozdzielczość fizyczną</button></div>
+<div class="summary-card"><span class="label">Rozdzielczość logiczna NovaLCT</span><strong id="novaResolution">—</strong></div>
+</div>
+<div class="controller-card"><span class="label">Wymagany kontroler</span><strong id="controller">—</strong></div>
+<div class="copy-actions" role="group" aria-label="Kopiowanie rozdzielczości fizycznej">
+<button type="button" class="copy-button" id="copyButton" data-copy="resolution" disabled>Kopiuj rozdzielczość fizyczną</button>
+<button type="button" class="copy-secondary" id="copyWidthButton" data-copy="width" disabled>Kopiuj szerokość</button>
+<button type="button" class="copy-secondary" id="copyHeightButton" data-copy="height" disabled>Kopiuj wysokość</button>
+</div>
 </section>
 </div>
 <section class="container diagram-container" aria-labelledby="diagram-heading">
 <h2 id="diagram-heading">Schemat konfiguracji NovaLCT</h2>
 <div class="table-meta">
-<div class="meta-item"><span>Liczba kolumn</span><strong id="columnCount">3</strong></div>
-<div class="meta-item"><span>Liczba wierszy</span><strong>3</strong></div>
+<div class="meta-item"><span>Liczba kolumn</span><strong id="columnCount">—</strong></div>
+<div class="meta-item"><span>Liczba wierszy</span><strong id="rowCount">—</strong></div>
 </div>
-<div class="diagram-scroll"><div class="diagram" id="diagram" style="--columns:3" aria-label="Schemat pól konfiguracji NovaLCT"></div></div>
+<p class="diagram-empty" id="diagramEmpty">Wybierz liczbę ścianek, aby wyświetlić schemat.</p>
+<div class="diagram-scroll" id="diagramScroll" hidden><div class="diagram" id="diagram" style="--columns:3" aria-label="Schemat pól konfiguracji NovaLCT"></div></div>
 <div class="legend" aria-label="Legenda kolorów">
 <span class="legend-item"><i class="swatch" style="background:var(--yellow)"></i>Górne panele 256×128</span>
 <span class="legend-item"><i class="swatch" style="background:var(--orange)"></i>Panele 200×200</span>
@@ -114,34 +135,97 @@ function renderDiagram(config){
 }
 function showError(message){errorMessage.textContent=message;errorMessage.classList.add("visible");}
 function clearError(){errorMessage.textContent="";errorMessage.classList.remove("visible");}
+const copyButtons=[...document.querySelectorAll(".copy-actions button")];
+const copyLabels=new Map(copyButtons.map(button=>[button,button.textContent]));
+const copyTimers=new Map();
+function resetCopyFeedback(){
+    for(const button of copyButtons){
+        clearTimeout(copyTimers.get(button));
+        button.textContent=copyLabels.get(button);
+    }
+}
+function setCopyEnabled(enabled){
+    resetCopyFeedback();
+    for(const button of copyButtons)button.disabled=!enabled;
+}
+const diagramEmpty=document.getElementById("diagramEmpty");
+const diagramScroll=document.getElementById("diagramScroll");
+let activeConfiguration=null;
+
+function clearResults(){
+    activeConfiguration=null;
+    for(const id of ["physicalResolution","novaResolution","controller","columnCount","rowCount"]){
+        document.getElementById(id).textContent="—";
+    }
+    diagram.replaceChildren();
+    diagramScroll.hidden=true;
+    diagramEmpty.hidden=false;
+    setCopyEnabled(false);
+}
 function calculate(){
     const raw=wallCountInput.value.trim(),count=Number(raw);
-    if(raw===""||!Number.isInteger(count)){showError("Wprowadź całkowitą liczbę ścianek.");return;}
-    if(count<MIN_WALLS||count>MAX_WALLS){showError(`Liczba ścianek musi mieścić się w zakresie od ${MIN_WALLS} do ${MAX_WALLS}.`);return;}
     clearError();
+    if(wallCountInput.validity.badInput){
+        clearResults();
+        showError("Wprowadź całkowitą liczbę ścianek.");
+        return;
+    }
+    if(raw===""||count===0){
+        wallCountInput.value="";
+        clearResults();
+        return;
+    }
+    if(!Number.isInteger(count)){
+        clearResults();
+        showError("Wprowadź całkowitą liczbę ścianek.");
+        return;
+    }
+    if(count<MIN_WALLS||count>MAX_WALLS){
+        clearResults();
+        showError(`Liczba ścianek musi mieścić się w zakresie od ${MIN_WALLS} do ${MAX_WALLS}.`);
+        return;
+    }
     const c=getConfiguration(count);
+    activeConfiguration=c;
     document.getElementById("physicalResolution").textContent=`${c.physicalWidth} × ${c.physicalHeight} px`;
     document.getElementById("novaResolution").textContent=`${c.novaWidth} × ${c.physicalHeight} px`;
     document.getElementById("controller").textContent=c.controller;
     document.getElementById("columnCount").textContent=c.columns;
+    document.getElementById("rowCount").textContent="3";
     renderDiagram(c);
+    diagramEmpty.hidden=true;
+    diagramScroll.hidden=false;
+    setCopyEnabled(true);
 }
-document.getElementById("decreaseButton").addEventListener("click",()=>{const n=Number(wallCountInput.value)||MIN_WALLS;wallCountInput.value=Math.max(MIN_WALLS,n-1);calculate();});
-document.getElementById("increaseButton").addEventListener("click",()=>{const n=Number(wallCountInput.value)||MIN_WALLS;wallCountInput.value=Math.min(MAX_WALLS,n+1);calculate();});
+document.getElementById("decreaseButton").addEventListener("click",()=>{
+    const n=Number(wallCountInput.value);
+    if(!Number.isFinite(n)||Math.floor(n)<=MIN_WALLS){wallCountInput.value="";}
+    else{wallCountInput.value=Math.min(MAX_WALLS,Math.max(MIN_WALLS,Math.floor(n)-1));}
+    calculate();
+});
+document.getElementById("increaseButton").addEventListener("click",()=>{
+    const n=Number(wallCountInput.value)||0;
+    wallCountInput.value=Math.min(MAX_WALLS,Math.max(MIN_WALLS,Math.floor(n)+1));
+    calculate();
+});
 document.getElementById("calculateButton").addEventListener("click",calculate);
 wallCountInput.addEventListener("keydown",e=>{if(e.key==="Enter")calculate();});
-wallCountInput.addEventListener("input",clearError);
-document.getElementById("resetButton").addEventListener("click",()=>{wallCountInput.value=MIN_WALLS;calculate();});
-document.getElementById("copyButton").addEventListener("click",async()=>{
-    const n=Number(wallCountInput.value);
-    if(!Number.isInteger(n)||n<MIN_WALLS||n>MAX_WALLS){showError("Najpierw wprowadź prawidłową liczbę ścianek i oblicz konfigurację.");return;}
-    try{
-        await navigator.clipboard.writeText(`${n*256} × 528`);
-        const button=document.getElementById("copyButton"),original="Kopiuj rozdzielczość fizyczną";
-        button.textContent="Skopiowano!";
-        setTimeout(()=>button.textContent=original,1800);
-    }catch(e){showError("Nie udało się skopiować tekstu. Sprawdź uprawnienia przeglądarki do schowka.");}
-});
+wallCountInput.addEventListener("input",calculate);
+document.getElementById("resetButton").addEventListener("click",()=>{wallCountInput.value="";calculate();});
+for(const button of copyButtons){
+    button.addEventListener("click",async()=>{
+        if(!activeConfiguration)return;
+        const c=activeConfiguration;
+        const values={resolution:`${c.physicalWidth} × ${c.physicalHeight}`,width:String(c.physicalWidth),height:String(c.physicalHeight)};
+        try{
+            await navigator.clipboard.writeText(values[button.dataset.copy]);
+            if(activeConfiguration!==c)return;
+            clearTimeout(copyTimers.get(button));
+            button.textContent="Skopiowano!";
+            copyTimers.set(button,setTimeout(()=>button.textContent=copyLabels.get(button),1800));
+        }catch(e){showError("Nie udało się skopiować tekstu. Sprawdź uprawnienia przeglądarki do schowka.");}
+    });
+}
 calculate();
 </script>
 </body>
