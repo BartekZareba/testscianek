@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#252525">
-<title>Kalkulator ścianek LED – NovaLCT</title>
+<title>LED Wall Manager – DRINKBARY.PL</title>
 <style>
 :root{--page:#303030;--surface:#222;--raised:#2b2b2b;--border:#4a4a4a;--text:#f1f1f1;--muted:#aaa;--blue:#0876d1;--green:#238b52;--yellow:#f2c94c;--orange:#e88a32;--cap:#465361;--margin:#555b63;--gap:#3e454d}
 *{box-sizing:border-box}
@@ -53,7 +53,7 @@ button:hover{filter:brightness(.9)}button:disabled{opacity:.4;cursor:not-allowed
 .pixel-map-intro{margin:-6px auto 18px;color:var(--muted);font-size:14px;line-height:1.5}
 .pixel-map-resolution{margin:0 auto 15px;font-size:clamp(20px,3vw,26px);font-weight:700;color:var(--text)}
 .pixel-map-preview{display:flex;justify-content:center;align-items:center;width:100%;margin:0 auto}
-#pixelMapCanvas{display:block;max-width:100%;height:auto;outline:1px solid #555;image-rendering:pixelated}
+#pixelMapImage{display:block;max-width:100%;height:auto;outline:1px solid #555;image-rendering:pixelated;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
 .pixel-map-actions{max-width:650px;margin:20px auto 0}
 .pixel-map-actions button{width:100%;min-height:44px}
 .pixel-map-filename{margin:9px auto 0;color:var(--muted);font-size:12px;overflow-wrap:anywhere;line-height:1.5}
@@ -61,28 +61,89 @@ button:hover{filter:brightness(.9)}button:disabled{opacity:.4;cursor:not-allowed
 .pixel-map-note{max-width:750px;margin:14px auto 0;color:var(--muted);font-size:12px;line-height:1.5}
 /* Pobieranie i udostępnianie mapy. */
 .pixel-map-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.pixel-map-buttons button:only-child,.pixel-map-buttons:has(#sharePixelMap[hidden]) #downloadPixelMap{grid-column:1/-1}
+.pixel-map-buttons:has(#sharePixelMap[hidden]) #downloadPixelMap{grid-column:1/-1}
+.pixel-map-buttons .copy-map-button{grid-column:1/-1;background:#293a31;border:1px solid #47745a;color:#d9efe1}
+.pixel-map-save-hint{margin:12px auto 0;color:#a8d1f5;font-size:13px;line-height:1.5;text-align:center}
 .share-button{background:#383838;border:1px solid #555}
 .pixel-map-status[data-kind="info"]{color:var(--muted)}
 /* Instrukcja dla grafika – niezależna sekcja, zgodna ze stylem kalkulatora. */
-.instruction-container{margin:20px auto 0}
-.instruction-fields{max-width:650px;margin:0 auto}
+.instruction-container{max-width:1440px;margin:20px auto 0}
+.instruction-fields{width:100%;margin:0 auto}
+.instruction-mail-actions{max-width:650px;margin:20px auto 0;text-align:center}
+.instruction-mail-actions button,.mail-fallback{width:100%;min-height:44px}
+.mail-fallback{display:flex;align-items:center;justify-content:center;margin-top:8px;padding:10px 16px;border:1px solid #555;border-radius:7px;background:#383838;color:#fff;text-decoration:none;font-size:14px;font-weight:700;touch-action:manipulation}
+.instruction-status[data-kind="info"]{color:#b4dec3}
 .instruction-label{display:block;color:var(--text);font-size:13px;font-weight:700;margin:18px 0 8px}
 .instruction-field{display:block;width:100%;padding:12px;border:1px solid #505050;border-radius:7px;background:#303030;color:var(--text);font:16px/1.55 Arial,Helvetica,sans-serif;resize:vertical;min-width:0}
 .instruction-field:focus{outline:2px solid #1686e5;outline-offset:1px}
-#graphicSubject{min-height:76px;resize:vertical}
-#graphicBody{min-height:270px;overflow-y:hidden}
+#graphicSubject{min-height:50px;resize:vertical;overflow-y:hidden}
+#graphicBody{min-height:160px;overflow-y:hidden}
 .instruction-copy{display:block;width:100%;margin-top:8px;background:#293a31;border:1px solid #47745a;color:#d9efe1}
 .instruction-note{margin:16px 0 0;text-align:center;color:var(--muted);font-size:12px;line-height:1.55}
 .instruction-status{margin:12px 0 0;color:#ffbaba;text-align:center;font-size:13px;line-height:1.5}
 @media(max-width:560px){.pixel-map-buttons{gap:8px}.pixel-map-buttons button{padding:10px 6px}.instruction-field{font-size:16px}}
+/* v2.3.2 – branding i czytelna instrukcja wysyłki. */
+.brand{margin:0 0 13px;color:var(--muted);font-size:13px;font-weight:700;letter-spacing:1.6px}
+header .subtitle{line-height:1.5}
+#prepareGraphicEmail{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:13px 10px;line-height:1.35}
+.email-button-title{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:700}
+.email-button-title svg,.email-howto-heading svg{width:19px;height:19px;flex-shrink:0}
+.email-button-subtitle{color:#d3e8fa;font-size:12px;font-weight:400}
+.email-howto{margin:16px 0 0;padding:16px 18px;background:#242e39;border:1px solid #3d5874;border-radius:8px;color:#c4cfdb;text-align:left;font-size:13px;line-height:1.6}
+.email-howto p{margin:0 0 10px}
+.email-howto .email-howto-heading{display:flex;align-items:center;gap:8px;color:#e4edf7;font-size:14px;font-weight:700}
+.email-howto-heading svg{color:#73b9ff}
+.email-howto ol{margin:10px 0 12px;padding-left:22px}
+.email-howto li{padding-left:2px;margin:4px 0}
+.email-howto li:first-child{color:#fff;font-weight:700}
+.email-howto li:first-child::marker{color:#73b9ff}
+.email-howto .email-howto-footer{margin:0;padding-top:10px;border-top:1px solid #3d5874;color:#aab8c7;font-size:12px}
+@media(max-width:560px){.email-howto{padding:13px 12px}.email-button-title{font-size:14px}}
+
+/* v2.4 – niezależne sekcje, bez ingerencji w generowanie danych. */
+.collapsible .section-heading{margin:0 0 18px;font-size:19px;line-height:1.3}
+.section-toggle{display:grid;grid-template-columns:88px minmax(0,1fr) 88px;align-items:center;gap:8px;width:100%;min-height:44px;padding:5px 0;background:transparent;color:var(--text);font:inherit;text-align:center;border-radius:6px;touch-action:manipulation}
+.section-toggle::before{content:""}
+.section-toggle:hover{background:#ffffff08;filter:none}
+.section-toggle:focus-visible{outline:2px solid #73b9ff;outline-offset:3px}
+.section-toggle-title{min-width:0;overflow-wrap:break-word}
+.section-toggle-action{display:flex;align-items:center;justify-content:flex-end;gap:5px;color:var(--muted);font-size:12px;font-weight:400;white-space:nowrap}
+.section-toggle-action svg{width:18px;height:18px;flex-shrink:0;transition:transform .18s ease}
+.section-toggle[aria-expanded="true"] .section-toggle-action svg{transform:rotate(180deg)}
+.collapsible.is-collapsed .section-heading{margin-bottom:0}
+.container.collapsible.is-collapsed{padding-top:10px;padding-bottom:10px}
+.section.collapsible.is-collapsed{padding-top:12px}
+@media(max-width:560px){
+ .section-toggle{grid-template-columns:65px minmax(0,1fr) 65px;gap:4px}
+ .collapsible .section-heading{font-size:17px}
+ .section-toggle-action{font-size:11px;gap:3px}
+ .section-toggle-action svg{width:15px;height:15px}
+}
+@media(prefers-reduced-motion:no-preference){.collapse-content:not([hidden]){animation:section-reveal .16s ease-out}@keyframes section-reveal{from{opacity:.55}to{opacity:1}}}
+@media(prefers-reduced-motion:reduce){.section-toggle-action svg{transition:none}}
+/* v2.4.1 – opcjonalne dane realizacji. */
+.event-details{margin:18px 0 20px;padding:16px;border:1px solid #414141;border-radius:8px;background:var(--raised)}
+.event-details h3{margin:0 0 14px;text-align:center;font-size:15px}
+.event-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.event-grid .instruction-label{margin:0 0 7px}
+.event-grid input.instruction-field{resize:none;min-height:44px;padding:10px 12px;line-height:1.4}
+.event-date-control{display:flex;align-items:stretch;gap:8px}
+.event-date-control>input{flex:1;min-width:0}
+.event-calendar{position:relative;display:grid;place-items:center;flex:0 0 46px;min-height:44px;border:1px solid #505050;border-radius:7px;background:#383838;color:var(--text);overflow:hidden}
+.event-calendar:focus-within{outline:2px solid #1686e5;outline-offset:1px}
+.event-calendar svg{width:21px;height:21px;pointer-events:none}
+.event-calendar input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;color-scheme:dark;box-sizing:border-box}
+.event-calendar input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
+.event-hint{margin:12px 0 0;text-align:center;color:var(--muted);font-size:12px;line-height:1.5}
+.event-date-warning{margin:7px 0 0;color:#ffbaba;font-size:12px;line-height:1.4}
+@media(max-width:560px){.event-grid{grid-template-columns:minmax(0,1fr);gap:14px}.event-details{padding:12px}}
 </style>
 </head>
 <body>
-<div class="version">v2.2.1</div>
+<div class="version">v2.4.2</div>
 <main>
 <div class="container">
-<header><h1>Kalkulator ścianek LED</h1><p class="subtitle">Konfiguracja niestandardowego ekranu w NovaLCT</p></header>
+<header><h1>LED Wall Manager</h1><p class="brand">DRINKBARY.PL</p><p class="subtitle">Konfiguracja ścianek LED i przygotowanie materiałów wideo</p></header>
 <section>
 <h2>Liczba ścianek</h2>
 <label class="field-label" for="wallCount">Wybierz liczbę ścianek:</label>
@@ -95,8 +156,9 @@ button:hover{filter:brightness(.9)}button:disabled{opacity:.4;cursor:not-allowed
 <div class="error" id="errorMessage" role="alert"></div>
 <div class="actions"><button type="button" id="calculateButton">Oblicz konfigurację</button><button type="button" class="reset-button" id="resetButton">Resetuj</button></div>
 </section>
-<section class="section" aria-live="polite">
-<h2>Wynik konfiguracji</h2>
+<section class="section collapsible" aria-labelledby="results-heading" data-section="results">
+<h2 class="section-heading" id="results-heading"><button type="button" class="section-toggle" aria-expanded="true" aria-controls="results-collapse"><span class="section-toggle-title">Wynik konfiguracji</span><span class="section-toggle-action" aria-hidden="true"><span class="section-toggle-label">Zwiń</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m6 9 6 6 6-6"/></svg></span></button></h2>
+<div class="collapse-content" id="results-collapse" aria-live="polite">
 <div class="summary-grid">
 <div class="summary-card physical-card">
 <div class="physical-card-content"><span class="label">Rozdzielczość fizyczna</span><strong id="physicalResolution">—</strong></div>
@@ -110,10 +172,12 @@ button:hover{filter:brightness(.9)}button:disabled{opacity:.4;cursor:not-allowed
 <button type="button" class="copy-secondary" id="copyWidthButton" data-copy="width" disabled>Kopiuj szerokość</button>
 <button type="button" class="copy-secondary" id="copyHeightButton" data-copy="height" disabled>Kopiuj wysokość</button>
 </div>
+</div>
 </section>
 </div>
-<section class="container diagram-container" aria-labelledby="diagram-heading">
-<h2 id="diagram-heading">Schemat konfiguracji NovaLCT</h2>
+<section class="container diagram-container collapsible is-collapsed" aria-labelledby="diagram-heading" data-section="diagram">
+<h2 class="section-heading" id="diagram-heading"><button type="button" class="section-toggle" aria-expanded="false" aria-controls="diagram-collapse"><span class="section-toggle-title">Schemat konfiguracji NovaLCT</span><span class="section-toggle-action" aria-hidden="true"><span class="section-toggle-label">Rozwiń</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m6 9 6 6 6-6"/></svg></span></button></h2>
+<div class="collapse-content" id="diagram-collapse" hidden>
 <div class="table-meta">
 <div class="meta-item"><span>Liczba kolumn</span><strong id="columnCount">—</strong></div>
 <div class="meta-item"><span>Liczba wierszy</span><strong id="rowCount">—</strong></div>
@@ -128,38 +192,83 @@ button:hover{filter:brightness(.9)}button:disabled{opacity:.4;cursor:not-allowed
 <span class="legend-item"><i class="swatch" style="background:var(--gap)"></i>Marginesy wewnętrzne</span>
 </div>
 <p class="footnote">Wymiary w komórkach oznaczają wartości do wprowadzenia w odpowiednich polach konfiguracji NovaLCT. Schemat jest poglądowy — wielkości komórek nie odzwierciedlają proporcji pikselowych.</p>
+</div>
 </section>
-<section class="container pixel-map-container" aria-labelledby="pixel-map-heading">
-<h2 id="pixel-map-heading">Mapa pikseli</h2>
-<p class="pixel-map-intro">Mapa referencyjna do przygotowania materiałów wideo w ViPlex</p>
+<section class="container pixel-map-container collapsible is-collapsed" aria-labelledby="pixel-map-heading" data-section="pixel-map">
+<h2 class="section-heading" id="pixel-map-heading"><button type="button" class="section-toggle" aria-expanded="false" aria-controls="pixel-map-collapse"><span class="section-toggle-title">Mapa pikseli</span><span class="section-toggle-action" aria-hidden="true"><span class="section-toggle-label">Rozwiń</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m6 9 6 6 6-6"/></svg></span></button></h2>
+<div class="collapse-content" id="pixel-map-collapse" hidden>
+<p class="pixel-map-intro">Mapa referencyjna do przygotowania materiałów wideo</p>
 <p class="diagram-empty" id="pixelMapEmpty">Wybierz liczbę ścianek, aby wygenerować mapę pikseli.</p>
 <div id="pixelMapContent" hidden>
 <div class="pixel-map-resolution" id="pixelMapResolution" aria-live="polite"></div>
-<div class="pixel-map-preview"><canvas id="pixelMapCanvas" width="1" height="1" role="img" aria-label="Mapa pikseli ekranu LED"></canvas></div>
+<canvas id="pixelMapCanvas" width="1" height="1" hidden aria-hidden="true"></canvas>
+<div class="pixel-map-preview"><img id="pixelMapImage" alt="Mapa pikseli ekranu LED"></div>
+<p class="pixel-map-save-hint"><strong>Na telefonie:</strong> przytrzymaj obraz palcem i wybierz opcję zapisania go w Zdjęciach (galerii).</p>
 </div>
 <div class="pixel-map-actions">
 <div class="pixel-map-buttons">
 <button type="button" id="downloadPixelMap" disabled>Pobierz PNG</button>
 <button type="button" class="share-button" id="sharePixelMap" disabled hidden>Udostępnij mapę</button>
+<button type="button" class="copy-map-button" id="copyPixelMap" disabled>Kopiuj mapę pikseli</button>
 </div>
 <p class="pixel-map-filename" id="pixelMapFilename" hidden></p>
 <p class="pixel-map-status" id="pixelMapStatus" role="status" hidden></p>
 </div>
-<p class="pixel-map-note">Plik PNG ma dokładną rozdzielczość fizyczną ekranu (bez zaślepek NovaLCT). Czerwone strefy OFF oznaczają obszary niewyświetlane. Skalowanie podglądu nie zmienia wymiarów pobieranego pliku.</p>
+<p class="pixel-map-note">Plik PNG ma dokładną rozdzielczość fizyczną ekranu. Czerwone strefy OFF oznaczają obszary niewyświetlane. Skalowanie podglądu nie wpływa na rozdzielczość pobieranego pliku.</p>
+</div>
 </section>
-<section class="container instruction-container" aria-labelledby="instruction-heading">
-<h2 id="instruction-heading">Instrukcja dla grafika</h2>
+<section class="container instruction-container collapsible is-collapsed" aria-labelledby="instruction-heading" data-section="instruction">
+<h2 class="section-heading" id="instruction-heading"><button type="button" class="section-toggle" aria-expanded="false" aria-controls="instruction-collapse"><span class="section-toggle-title">Instrukcja dla grafika</span><span class="section-toggle-action" aria-hidden="true"><span class="section-toggle-label">Rozwiń</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m6 9 6 6 6-6"/></svg></span></button></h2>
+<div class="collapse-content" id="instruction-collapse" hidden>
 <p class="pixel-map-intro" style="text-align:center">Gotowa wiadomość e-mail z wytycznymi do przygotowania materiału wideo</p>
+<div class="event-details">
+<h3>Informacje o realizacji (opcjonalne)</h3>
+<div class="event-grid">
+<div>
+<label class="instruction-label" for="eventDate">Data wydarzenia</label>
+<div class="event-date-control">
+<input type="text" class="instruction-field" id="eventDate" placeholder="DD.MM.RRRR" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="eventDateWarning">
+<span class="event-calendar" title="Wybierz datę z kalendarza">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+<input type="date" id="eventDatePicker" aria-label="Wybierz datę wydarzenia z kalendarza" autocomplete="off" min="0001-01-01" max="9999-12-31">
+</span>
+</div>
+<p class="event-date-warning" id="eventDateWarning" hidden>Wpisz poprawną datę w formacie DD.MM.RRRR. Nieprawidłowa data nie będzie dodana do tematu.</p>
+</div>
+<div>
+<label class="instruction-label" for="eventName">Nazwa eventu / firmy</label>
+<input type="text" class="instruction-field" id="eventName" placeholder="Nazwa wydarzenia lub klienta" maxlength="200" autocomplete="off">
+</div>
+</div>
+<p class="event-hint">Dane zostaną automatycznie uwzględnione w temacie wiadomości.</p>
+</div>
 <p class="diagram-empty" id="instructionEmpty">Wybierz liczbę ścianek, aby wygenerować instrukcję.</p>
 <div class="instruction-fields" id="instructionContent" hidden>
 <label class="instruction-label" for="graphicSubject">Temat wiadomości</label>
-<textarea class="instruction-field" id="graphicSubject" rows="2" readonly></textarea>
+<textarea class="instruction-field" id="graphicSubject" rows="1" readonly></textarea>
 <button type="button" class="instruction-copy" id="copyGraphicSubject" disabled>Kopiuj temat</button>
 <label class="instruction-label" for="graphicBody">Treść wiadomości</label>
-<textarea class="instruction-field" id="graphicBody" rows="14" readonly></textarea>
+<textarea class="instruction-field" id="graphicBody" rows="2" readonly></textarea>
 <button type="button" class="instruction-copy" id="copyGraphicBody" disabled>Kopiuj treść</button>
-<p class="instruction-note">Pamiętaj o dołączeniu wygenerowanej mapy PNG do wiadomości. Aplikacja nie wysyła e-maili automatycznie.</p>
+<div class="instruction-mail-actions">
+<button type="button" id="prepareGraphicEmail" disabled aria-describedby="emailHowTo">
+<span class="email-button-title"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Przygotuj wiadomość e-mail</span>
+<span class="email-button-subtitle">Kopiuje mapę pikseli do schowka</span>
+</button>
+<a class="mail-fallback" id="openGraphicEmail" hidden>Otwórz pocztę</a>
+<div class="email-howto" id="emailHowTo">
+<p class="email-howto-heading"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>Jak wysłać wiadomość?</p>
+<p>Mapa zostanie skopiowana do schowka, a poczta otworzy się z gotowym tematem i treścią.</p>
+<ol>
+<li><strong>Wklej mapę pikseli na końcu wiadomości (CTRL+V).</strong></li>
+<li>Wpisz adres odbiorcy.</li>
+<li>Wyślij wiadomość.</li>
+</ol>
+<p class="email-howto-footer">Aplikacja nie wysyła wiadomości automatycznie.</p>
+</div>
 <p class="instruction-status" id="instructionStatus" role="status" hidden></p>
+</div>
+</div>
 </div>
 </section>
 </main>
@@ -216,6 +325,15 @@ let activeConfiguration=null;
 
 // Generator mapy fizycznej. Nie korzysta z logicznej szerokości NovaLCT.
 const pixelMapCanvas=document.getElementById("pixelMapCanvas");
+const pixelMapImage=document.getElementById("pixelMapImage");
+const copyPixelMap=document.getElementById("copyPixelMap");
+let mapDataURL="",mapBlob=null,mapCopyTimer=null;
+const imageClipboardAvailable=()=>window.isSecureContext && typeof ClipboardItem==="function" && typeof navigator.clipboard?.write==="function";
+function writeMapToClipboard(blob){
+    // PNG jest przygotowany wcześniej: wywołanie write następuje w geście kliknięcia (Safari).
+    if(!blob||!imageClipboardAvailable())throw new Error("Image clipboard unavailable");
+    return navigator.clipboard.write([new ClipboardItem({"image/png":blob})]);
+}
 const pixelMapContent=document.getElementById("pixelMapContent");
 const pixelMapEmpty=document.getElementById("pixelMapEmpty");
 const pixelMapResolution=document.getElementById("pixelMapResolution");
@@ -231,12 +349,18 @@ function mapStatus(message,kind="error"){
     pixelMapStatus.dataset.kind=kind;
     pixelMapStatus.hidden=!message;
 }
-function createMapFile(c){
-    const data=pixelMapCanvas.toDataURL("image/png");
-    if(!data.startsWith("data:image/png;base64,"))throw new Error("PNG export failed");
-    const binary=atob(data.split(",")[1]);
+function prepareMapImage(){
+    mapDataURL=pixelMapCanvas.toDataURL("image/png");
+    if(!mapDataURL.startsWith("data:image/png;base64,"))throw new Error("PNG export failed");
+    const binary=atob(mapDataURL.split(",")[1]);
     const bytes=Uint8Array.from(binary,ch=>ch.charCodeAt(0));
-    return new File([bytes],mapFilename(c),{type:"image/png"});
+    mapBlob=new Blob([bytes],{type:"image/png"});
+    // Rzeczywisty obraz zamiast widocznego Canvas: natywne menu obrazu na iOS.
+    pixelMapImage.src=mapDataURL;
+}
+function createMapFile(c){
+    if(!mapBlob)throw new Error("PNG unavailable");
+    return new File([mapBlob],mapFilename(c),{type:"image/png"});
 }
 function prepareShareFile(c){
     shareFile=null;
@@ -261,6 +385,12 @@ function clearPixelMap(){
     // Zwalniamy poprzedni obraz i blokujemy pobranie nieaktualnej mapy.
     pixelMapCanvas.width=1;
     pixelMapCanvas.height=1;
+    pixelMapImage.removeAttribute("src");
+    mapDataURL="";
+    mapBlob=null;
+    clearTimeout(mapCopyTimer);
+    copyPixelMap.textContent="Kopiuj mapę pikseli";
+    copyPixelMap.disabled=true;
     pixelMapContent.hidden=true;
     pixelMapEmpty.hidden=false;
     pixelMapFilename.hidden=true;
@@ -314,13 +444,19 @@ function renderPixelMap(c){
         label("OFF",center,324,edge?10:12,marginWidth-4,true);
         label(`${marginWidth}×400`,center,514,edge?8:11,marginWidth-4);
     }
-    pixelMapCanvas.setAttribute("aria-label",`Mapa pikseli: ${c.count} śc., ${width} × ${height} pikseli`);
+    try{prepareMapImage();}catch(error){
+        clearPixelMap();
+        mapStatus("Nie udało się wygenerować PNG. Spróbuj ponownie.");
+        return;
+    }
+    pixelMapImage.alt=`Mapa pikseli: ${c.count} śc., ${width} × ${height} pikseli`;
     pixelMapResolution.textContent=`${width} × ${height} px`;
     pixelMapFilename.textContent=mapFilename(c);
     pixelMapEmpty.hidden=true;
     pixelMapContent.hidden=false;
     pixelMapFilename.hidden=false;
     downloadPixelMap.disabled=false;
+    copyPixelMap.disabled=false;
     prepareShareFile(c);
 }
 downloadPixelMap.addEventListener("click",()=>{
@@ -329,7 +465,7 @@ downloadPixelMap.addEventListener("click",()=>{
     pixelMapStatus.hidden=true;
     try{
         // Synchroniczny eksport zachowuje gest użytkownika również na urządzeniach mobilnych.
-        const url=pixelMapCanvas.toDataURL("image/png");
+        const url=mapDataURL;
         if(!url.startsWith("data:image/png;base64,"))throw new Error("PNG export failed");
         const link=document.createElement("a");
         link.href=url;
@@ -339,6 +475,22 @@ downloadPixelMap.addEventListener("click",()=>{
     }catch(error){
         pixelMapStatus.textContent="Nie udało się pobrać mapy pikseli. Spróbuj ponownie.";
         pixelMapStatus.hidden=false;
+    }
+});
+
+copyPixelMap.addEventListener("click",async()=>{
+    const c=activeConfiguration,blob=mapBlob;
+    if(!c||!blob||copyPixelMap.disabled)return;
+    mapStatus("");
+    try{
+        await writeMapToClipboard(blob);
+        if(activeConfiguration!==c)return;
+        clearTimeout(mapCopyTimer);
+        copyPixelMap.textContent="Skopiowano!";
+        mapStatus("Mapa jest w schowku. Możesz wkleić ją do wiadomości.","info");
+        mapCopyTimer=setTimeout(()=>copyPixelMap.textContent="Kopiuj mapę pikseli",1800);
+    }catch(error){
+        if(activeConfiguration===c)mapStatus("Kopiowanie obrazu jest niedostępne. Użyj HTTPS lub skorzystaj z pobierania, udostępniania albo przytrzymania obrazu.");
     }
 });
 
@@ -364,7 +516,48 @@ const instructionContent=document.getElementById("instructionContent");
 const instructionEmpty=document.getElementById("instructionEmpty");
 const instructionStatus=document.getElementById("instructionStatus");
 const graphicSubject=document.getElementById("graphicSubject");
+const eventDate=document.getElementById("eventDate");
+const eventDatePicker=document.getElementById("eventDatePicker");
+const eventDateWarning=document.getElementById("eventDateWarning");
+const eventName=document.getElementById("eventName");
+function parseEventDate(value){
+    const m=/^(\d{2})\.(\d{2})\.(\d{4})$/.exec(value.trim());
+    if(!m)return null;
+    const [,dd,mm,yyyy]=m;
+    const d=Number(dd),month=Number(mm),y=Number(yyyy);
+    if(y<1||month<1||month>12||d<1)return null;
+    const leap=y%4===0&&(y%100!==0||y%400===0);
+    if(d>[31,leap?29:28,31,30,31,30,31,31,30,31,30,31][month-1])return null;
+    return {display:`${dd}.${mm}.${yyyy}`,iso:`${yyyy}-${mm}-${dd}`};
+}
+function syncEventDate(){
+    const parsed=parseEventDate(eventDate.value);
+    eventDatePicker.value=parsed?parsed.iso:"";
+    const invalid=!!eventDate.value.trim()&&!parsed;
+    eventDateWarning.hidden=!invalid;
+    eventDate.setAttribute("aria-invalid",String(invalid));
+}
+function clearEventDetails(){
+    eventDate.value="";
+    eventName.value="";
+    syncEventDate();
+}
+function buildGraphicSubject(base){
+    const date=parseEventDate(eventDate.value);
+    return [date?date.display:"",eventName.value.trim(),base].filter(Boolean).join(" | ");
+}
 const graphicBody=document.getElementById("graphicBody");
+const prepareGraphicEmail=document.getElementById("prepareGraphicEmail");
+const openGraphicEmail=document.getElementById("openGraphicEmail");
+function emailStatus(message,kind="error"){
+    instructionStatus.textContent=message;
+    instructionStatus.dataset.kind=kind;
+    instructionStatus.hidden=!message;
+}
+function graphicMailURL(){
+    const body=graphicBody.value.replace(/\r?\n/g,"\r\n");
+    return `mailto:?subject=${encodeURIComponent(graphicSubject.value)}&body=${encodeURIComponent(body)}`;
+}
 const instructionCopies=[
     {button:document.getElementById("copyGraphicSubject"),field:graphicSubject,label:"Kopiuj temat",timer:null},
     {button:document.getElementById("copyGraphicBody"),field:graphicBody,label:"Kopiuj treść",timer:null}
@@ -372,6 +565,10 @@ const instructionCopies=[
 function resetInstructionFeedback(enabled){
     instructionStatus.hidden=true;
     instructionStatus.textContent="";
+    instructionStatus.dataset.kind="error";
+    prepareGraphicEmail.disabled=!enabled||!mapBlob;
+    openGraphicEmail.hidden=true;
+    openGraphicEmail.removeAttribute("href");
     for(const item of instructionCopies){
         clearTimeout(item.timer);
         item.button.textContent=item.label;
@@ -392,7 +589,7 @@ function getGraphicInstruction(c){
     const gapText=c.count===1
         ? "Po obu stronach ekranu powstają więc martwe marginesy o wymiarach 28 × 400 px."
         : "Po zestawieniu ścianek obok siebie marginesy sumują się do 56 × 400 px pomiędzy kolumnami kwadratowych paneli, a na skrajach ekranu pozostają strefy 28 × 400 px.";
-    const subject=`Wytyczne do przygotowania materiału LED – ${c.physicalWidth}x${c.physicalHeight} px (${subjectCount} DRINKBARY.PL)`;
+    const subject=buildGraphicSubject(`Wytyczne do przygotowania materiału LED – ${c.physicalWidth}x${c.physicalHeight} px (${subjectCount} DRINKBARY.PL)`);
     const body=`Dzień dobry,
 
 Proszę o przygotowanie materiałów wideo na ekran LED składający się z ${countLabel}.
@@ -408,13 +605,11 @@ Czerwone obszary (OFF) na załączonej mapie pikseli to martwe strefy, wyłączo
 
 Wynika to z budowy pojedynczej ścianki: dwa panele 200 × 200 px znajdują się jeden pod drugim i są wyśrodkowane względem górnego panelu 256 × 128 px. Po lewej i prawej stronie pozostaje po 28 px niewyświetlanego obszaru. ${gapText}
 
-Proszę przygotować materiał dokładnie w rozdzielczości ${c.physicalWidth} × ${c.physicalHeight} px, zgodnie z załączoną mapą pikseli PNG, bez skalowania i zmiany proporcji. Mapa służy wyłącznie jako szablon referencyjny – czerwonych stref nie trzeba odwzorowywać w materiale.
-
-Pozdrawiam`;
+Proszę przygotować materiał dokładnie w rozdzielczości ${c.physicalWidth} × ${c.physicalHeight} px, zgodnie z załączoną mapą pikseli PNG, bez skalowania i zmiany proporcji. Mapa służy wyłącznie jako szablon referencyjny – czerwonych stref nie trzeba odwzorowywać w materiale.`;
     return {subject,body};
 }
 function resizeInstructionFields(){
-    if(instructionContent.hidden)return;
+    if(instructionContent.hidden||document.getElementById("instruction-collapse").hidden)return;
     for(const field of [graphicSubject,graphicBody]){
         field.style.height="auto";
         field.style.height=`${field.scrollHeight+2}px`;
@@ -429,7 +624,49 @@ function renderInstruction(c){
     instructionContent.hidden=false;
     resizeInstructionFields();
 }
+function refreshEventSubject(){
+    if(!activeConfiguration)return;
+    graphicSubject.value=getGraphicInstruction(activeConfiguration).subject;
+    const item=instructionCopies[0];
+    clearTimeout(item.timer);
+    item.button.textContent=item.label;
+    if(!openGraphicEmail.hidden)openGraphicEmail.href=graphicMailURL();
+    resizeInstructionFields();
+}
+eventDate.addEventListener("input",()=>{syncEventDate();refreshEventSubject();});
+eventDatePicker.addEventListener("change",()=>{
+    const parts=eventDatePicker.value.split("-");
+    eventDate.value=parts.length===3?`${parts[2]}.${parts[1]}.${parts[0]}`:"";
+    syncEventDate();
+    refreshEventSubject();
+});
+eventName.addEventListener("input",refreshEventSubject);
 window.addEventListener("resize",resizeInstructionFields);
+prepareGraphicEmail.addEventListener("click",async()=>{
+    const c=activeConfiguration,blob=mapBlob;
+    if(!c||!blob||prepareGraphicEmail.disabled)return;
+    emailStatus("");
+    openGraphicEmail.hidden=true;
+    prepareGraphicEmail.disabled=true;
+    try{
+        await writeMapToClipboard(blob);
+        if(activeConfiguration!==c)return;
+        // Jeżeli system zablokuje automatyczne otwarcie poczty po await, zostaje zwykły link mailto.
+        const mailURL=graphicMailURL();
+        openGraphicEmail.href=mailURL;
+        openGraphicEmail.hidden=false;
+        emailStatus("Mapa skopiowana. Wklej ją do wiadomości. Jeśli poczta nie otworzy się automatycznie, kliknij Otwórz pocztę.","info");
+        try{window.location.href=mailURL;}catch(error){/* Link pozostaje dostępny. */}
+    }catch(error){
+        if(activeConfiguration!==c)return;
+        const mailURL=graphicMailURL();
+        openGraphicEmail.href=mailURL;
+        openGraphicEmail.hidden=false;
+        emailStatus("Nie udało się skopiować mapy. Możesz otworzyć gotową wiadomość i ręcznie dołączyć pobrany PNG. Kopiowanie obrazu wymaga obsługiwanej przeglądarki i bezpiecznego kontekstu (HTTPS).");
+    }finally{
+        if(activeConfiguration===c)prepareGraphicEmail.disabled=false;
+    }
+});
 for(const item of instructionCopies){
     item.button.addEventListener("click",async()=>{
         const c=activeConfiguration;
@@ -448,8 +685,7 @@ for(const item of instructionCopies){
             let copied=false;
             try{copied=document.execCommand("copy");}catch(e){}
             if(!copied){
-                instructionStatus.textContent="Automatyczne kopiowanie jest niedostępne. Tekst został zaznaczony – możesz skopiować go ręcznie.";
-                instructionStatus.hidden=false;
+                emailStatus("Automatyczne kopiowanie jest niedostępne. Tekst został zaznaczony – możesz skopiować go ręcznie.");
                 return;
             }
         }
@@ -523,7 +759,7 @@ document.getElementById("increaseButton").addEventListener("click",()=>{
 document.getElementById("calculateButton").addEventListener("click",calculate);
 wallCountInput.addEventListener("keydown",e=>{if(e.key==="Enter")calculate();});
 wallCountInput.addEventListener("input",calculate);
-document.getElementById("resetButton").addEventListener("click",()=>{wallCountInput.value="";calculate();});
+document.getElementById("resetButton").addEventListener("click",()=>{wallCountInput.value="";clearEventDetails();calculate();});
 for(const button of copyButtons){
     button.addEventListener("click",async()=>{
         if(!activeConfiguration)return;
@@ -538,6 +774,45 @@ for(const button of copyButtons){
         }catch(e){showError("Nie udało się skopiować tekstu. Sprawdź uprawnienia przeglądarki do schowka.");}
     });
 }
+// Stan widoku jest niezależny od konfiguracji. Zapisujemy tylko rozwinięcia.
+const sectionStorageKey="drinkbary.ledWallManager.sections.v1";
+const sectionDefaults={results:true,diagram:false,"pixel-map":false,instruction:false};
+const sectionState={...sectionDefaults};
+try{
+    const saved=JSON.parse(localStorage.getItem(sectionStorageKey)||"null");
+    if(saved&&typeof saved==="object"){
+        for(const key of Object.keys(sectionDefaults)){
+            if(typeof saved[key]==="boolean")sectionState[key]=saved[key];
+        }
+    }
+}catch(error){/* Brak dostępu do pamięci nie blokuje aplikacji. */}
+function saveSectionState(){
+    try{localStorage.setItem(sectionStorageKey,JSON.stringify(sectionState));}
+    catch(error){/* Układ nadal działa w bieżącej sesji. */}
+}
+for(const section of document.querySelectorAll("[data-section]")){
+    const key=section.dataset.section;
+    const button=section.querySelector(".section-toggle");
+    const content=document.getElementById(button.getAttribute("aria-controls"));
+    const label=button.querySelector(".section-toggle-label");
+    const setOpen=(opened)=>{
+        sectionState[key]=opened;
+        button.setAttribute("aria-expanded",String(opened));
+        label.textContent=opened?"Zwiń":"Rozwiń";
+        content.hidden=!opened;
+        section.classList.toggle("is-collapsed",!opened);
+        // Ukryte pola mają zerową wysokość pomiarową. Przelicz ją po otwarciu.
+        if(opened&&key==="instruction")resizeInstructionFields();
+    };
+    setOpen(sectionState[key]);
+    button.addEventListener("click",()=>{
+        setOpen(!sectionState[key]);
+        saveSectionState();
+    });
+}
+// Nie przywracamy danych realizacji ani liczby ścianek.
+clearEventDetails();
+wallCountInput.value="";
 calculate();
 </script>
 </body>
