@@ -59,10 +59,27 @@ button:hover{filter:brightness(.9)}button:disabled{opacity:.4;cursor:not-allowed
 .pixel-map-filename{margin:9px auto 0;color:var(--muted);font-size:12px;overflow-wrap:anywhere;line-height:1.5}
 .pixel-map-status{margin:9px auto 0;color:#ffbaba;font-size:13px;line-height:1.5}
 .pixel-map-note{max-width:750px;margin:14px auto 0;color:var(--muted);font-size:12px;line-height:1.5}
+/* Pobieranie i udostępnianie mapy. */
+.pixel-map-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pixel-map-buttons button:only-child,.pixel-map-buttons:has(#sharePixelMap[hidden]) #downloadPixelMap{grid-column:1/-1}
+.share-button{background:#383838;border:1px solid #555}
+.pixel-map-status[data-kind="info"]{color:var(--muted)}
+/* Instrukcja dla grafika – niezależna sekcja, zgodna ze stylem kalkulatora. */
+.instruction-container{margin:20px auto 0}
+.instruction-fields{max-width:650px;margin:0 auto}
+.instruction-label{display:block;color:var(--text);font-size:13px;font-weight:700;margin:18px 0 8px}
+.instruction-field{display:block;width:100%;padding:12px;border:1px solid #505050;border-radius:7px;background:#303030;color:var(--text);font:16px/1.55 Arial,Helvetica,sans-serif;resize:vertical;min-width:0}
+.instruction-field:focus{outline:2px solid #1686e5;outline-offset:1px}
+#graphicSubject{min-height:76px;resize:vertical}
+#graphicBody{min-height:270px;overflow-y:hidden}
+.instruction-copy{display:block;width:100%;margin-top:8px;background:#293a31;border:1px solid #47745a;color:#d9efe1}
+.instruction-note{margin:16px 0 0;text-align:center;color:var(--muted);font-size:12px;line-height:1.55}
+.instruction-status{margin:12px 0 0;color:#ffbaba;text-align:center;font-size:13px;line-height:1.5}
+@media(max-width:560px){.pixel-map-buttons{gap:8px}.pixel-map-buttons button{padding:10px 6px}.instruction-field{font-size:16px}}
 </style>
 </head>
 <body>
-<div class="version">v2.0</div>
+<div class="version">v2.2.1</div>
 <main>
 <div class="container">
 <header><h1>Kalkulator ścianek LED</h1><p class="subtitle">Konfiguracja niestandardowego ekranu w NovaLCT</p></header>
@@ -121,11 +138,29 @@ button:hover{filter:brightness(.9)}button:disabled{opacity:.4;cursor:not-allowed
 <div class="pixel-map-preview"><canvas id="pixelMapCanvas" width="1" height="1" role="img" aria-label="Mapa pikseli ekranu LED"></canvas></div>
 </div>
 <div class="pixel-map-actions">
-<button type="button" id="downloadPixelMap" disabled>Pobierz mapę pikseli (.PNG)</button>
+<div class="pixel-map-buttons">
+<button type="button" id="downloadPixelMap" disabled>Pobierz PNG</button>
+<button type="button" class="share-button" id="sharePixelMap" disabled hidden>Udostępnij mapę</button>
+</div>
 <p class="pixel-map-filename" id="pixelMapFilename" hidden></p>
 <p class="pixel-map-status" id="pixelMapStatus" role="status" hidden></p>
 </div>
 <p class="pixel-map-note">Plik PNG ma dokładną rozdzielczość fizyczną ekranu (bez zaślepek NovaLCT). Czerwone strefy OFF oznaczają obszary niewyświetlane. Skalowanie podglądu nie zmienia wymiarów pobieranego pliku.</p>
+</section>
+<section class="container instruction-container" aria-labelledby="instruction-heading">
+<h2 id="instruction-heading">Instrukcja dla grafika</h2>
+<p class="pixel-map-intro" style="text-align:center">Gotowa wiadomość e-mail z wytycznymi do przygotowania materiału wideo</p>
+<p class="diagram-empty" id="instructionEmpty">Wybierz liczbę ścianek, aby wygenerować instrukcję.</p>
+<div class="instruction-fields" id="instructionContent" hidden>
+<label class="instruction-label" for="graphicSubject">Temat wiadomości</label>
+<textarea class="instruction-field" id="graphicSubject" rows="2" readonly></textarea>
+<button type="button" class="instruction-copy" id="copyGraphicSubject" disabled>Kopiuj temat</button>
+<label class="instruction-label" for="graphicBody">Treść wiadomości</label>
+<textarea class="instruction-field" id="graphicBody" rows="14" readonly></textarea>
+<button type="button" class="instruction-copy" id="copyGraphicBody" disabled>Kopiuj treść</button>
+<p class="instruction-note">Pamiętaj o dołączeniu wygenerowanej mapy PNG do wiadomości. Aplikacja nie wysyła e-maili automatycznie.</p>
+<p class="instruction-status" id="instructionStatus" role="status" hidden></p>
+</div>
 </section>
 </main>
 <script>
@@ -187,6 +222,36 @@ const pixelMapResolution=document.getElementById("pixelMapResolution");
 const pixelMapFilename=document.getElementById("pixelMapFilename");
 const pixelMapStatus=document.getElementById("pixelMapStatus");
 const downloadPixelMap=document.getElementById("downloadPixelMap");
+const sharePixelMap=document.getElementById("sharePixelMap");
+let shareFile=null;
+const fileSharingAvailable=()=>window.isSecureContext && typeof navigator.share==="function" && typeof navigator.canShare==="function" && typeof File==="function";
+sharePixelMap.hidden=!fileSharingAvailable();
+function mapStatus(message,kind="error"){
+    pixelMapStatus.textContent=message;
+    pixelMapStatus.dataset.kind=kind;
+    pixelMapStatus.hidden=!message;
+}
+function createMapFile(c){
+    const data=pixelMapCanvas.toDataURL("image/png");
+    if(!data.startsWith("data:image/png;base64,"))throw new Error("PNG export failed");
+    const binary=atob(data.split(",")[1]);
+    const bytes=Uint8Array.from(binary,ch=>ch.charCodeAt(0));
+    return new File([bytes],mapFilename(c),{type:"image/png"});
+}
+function prepareShareFile(c){
+    shareFile=null;
+    sharePixelMap.disabled=true;
+    sharePixelMap.hidden=true;
+    if(!fileSharingAvailable())return;
+    try{
+        const file=createMapFile(c);
+        if(navigator.canShare({files:[file]})){
+            shareFile=file;
+            sharePixelMap.hidden=false;
+            sharePixelMap.disabled=false;
+        }
+    }catch(error){/* Pobieranie PNG pozostaje dostępne. */}
+}
 const mapColors={top:["#493056","#155051","#55551e"],middle:"#151579",bottom:"#124b4c",off:"#d83b40",text:"#ffffff"};
 function mapFilename(c){
     const unit=c.count===1?"scianka":c.count<=4?"scianki":"scianek";
@@ -204,6 +269,9 @@ function clearPixelMap(){
     pixelMapStatus.hidden=true;
     pixelMapStatus.textContent="";
     downloadPixelMap.disabled=true;
+    shareFile=null;
+    sharePixelMap.disabled=true;
+    sharePixelMap.hidden=!fileSharingAvailable();
 }
 function renderPixelMap(c){
     clearPixelMap();
@@ -253,6 +321,7 @@ function renderPixelMap(c){
     pixelMapContent.hidden=false;
     pixelMapFilename.hidden=false;
     downloadPixelMap.disabled=false;
+    prepareShareFile(c);
 }
 downloadPixelMap.addEventListener("click",()=>{
     const c=activeConfiguration;
@@ -273,6 +342,123 @@ downloadPixelMap.addEventListener("click",()=>{
     }
 });
 
+sharePixelMap.addEventListener("click",async()=>{
+    const c=activeConfiguration,file=shareFile;
+    if(!c||!file||sharePixelMap.disabled)return;
+    mapStatus("");
+    try{
+        // Plik jest już gotowy – wywołanie share następuje bezpośrednio w geście kliknięcia.
+        sharePixelMap.disabled=true;
+        await navigator.share({files:[file]});
+    }catch(error){
+        if(activeConfiguration===c && error.name!=="AbortError"){
+            mapStatus("Nie udało się udostępnić mapy. Skorzystaj z przycisku Pobierz PNG.");
+        }
+    }finally{
+        if(activeConfiguration===c && shareFile===file)sharePixelMap.disabled=false;
+    }
+});
+
+// Instrukcja zawiera wyłącznie wymiary fizyczne materiału; strefy OFF nie są panelami.
+const instructionContent=document.getElementById("instructionContent");
+const instructionEmpty=document.getElementById("instructionEmpty");
+const instructionStatus=document.getElementById("instructionStatus");
+const graphicSubject=document.getElementById("graphicSubject");
+const graphicBody=document.getElementById("graphicBody");
+const instructionCopies=[
+    {button:document.getElementById("copyGraphicSubject"),field:graphicSubject,label:"Kopiuj temat",timer:null},
+    {button:document.getElementById("copyGraphicBody"),field:graphicBody,label:"Kopiuj treść",timer:null}
+];
+function resetInstructionFeedback(enabled){
+    instructionStatus.hidden=true;
+    instructionStatus.textContent="";
+    for(const item of instructionCopies){
+        clearTimeout(item.timer);
+        item.button.textContent=item.label;
+        item.button.disabled=!enabled;
+    }
+}
+function clearInstruction(){
+    resetInstructionFeedback(false);
+    graphicSubject.value="";
+    graphicBody.value="";
+    instructionContent.hidden=true;
+    instructionEmpty.hidden=false;
+}
+function getGraphicInstruction(c){
+    const countLabel=c.count===1?"1 modułu ścianki":`${c.count} modułów ścianek`;
+    const subjectCount=c.count===1?"1 ścianka":`${c.count} ${c.count<=4?"ścianki":"ścianek"}`;
+    const panelLabel=c.count===1?"1 panelu":`${c.count} paneli`;
+    const gapText=c.count===1
+        ? "Po obu stronach ekranu powstają więc martwe marginesy o wymiarach 28 × 400 px."
+        : "Po zestawieniu ścianek obok siebie marginesy sumują się do 56 × 400 px pomiędzy kolumnami kwadratowych paneli, a na skrajach ekranu pozostają strefy 28 × 400 px.";
+    const subject=`Wytyczne do przygotowania materiału LED – ${c.physicalWidth}x${c.physicalHeight} px (${subjectCount} DRINKBARY.PL)`;
+    const body=`Dzień dobry,
+
+Proszę o przygotowanie materiałów wideo na ekran LED składający się z ${countLabel}.
+
+Rozdzielczość materiału: ${c.physicalWidth} × ${c.physicalHeight} px.
+
+Ekran składa się z:
+• ${panelLabel} ${c.count===1?"górnego":"górnych"} o rozdzielczości 256 × 128 px,
+• ${panelLabel} ${c.count===1?"środkowego":"środkowych"} o rozdzielczości 200 × 200 px,
+• ${panelLabel} ${c.count===1?"dolnego":"dolnych"} o rozdzielczości 200 × 200 px.
+
+Czerwone obszary (OFF) na załączonej mapie pikseli to martwe strefy, wyłączone z wyświetlania. Wszystko, co znajdzie się w tych miejscach na wideo, nie będzie widoczne na ekranie LED. Proszę nie umieszczać tam istotnych elementów, np. tekstu lub logo.
+
+Wynika to z budowy pojedynczej ścianki: dwa panele 200 × 200 px znajdują się jeden pod drugim i są wyśrodkowane względem górnego panelu 256 × 128 px. Po lewej i prawej stronie pozostaje po 28 px niewyświetlanego obszaru. ${gapText}
+
+Proszę przygotować materiał dokładnie w rozdzielczości ${c.physicalWidth} × ${c.physicalHeight} px, zgodnie z załączoną mapą pikseli PNG, bez skalowania i zmiany proporcji. Mapa służy wyłącznie jako szablon referencyjny – czerwonych stref nie trzeba odwzorowywać w materiale.
+
+Pozdrawiam`;
+    return {subject,body};
+}
+function resizeInstructionFields(){
+    if(instructionContent.hidden)return;
+    for(const field of [graphicSubject,graphicBody]){
+        field.style.height="auto";
+        field.style.height=`${field.scrollHeight+2}px`;
+    }
+}
+function renderInstruction(c){
+    resetInstructionFeedback(true);
+    const instruction=getGraphicInstruction(c);
+    graphicSubject.value=instruction.subject;
+    graphicBody.value=instruction.body;
+    instructionEmpty.hidden=true;
+    instructionContent.hidden=false;
+    resizeInstructionFields();
+}
+window.addEventListener("resize",resizeInstructionFields);
+for(const item of instructionCopies){
+    item.button.addEventListener("click",async()=>{
+        const c=activeConfiguration;
+        if(!c||item.button.disabled)return;
+        const value=item.field.value;
+        instructionStatus.hidden=true;
+        try{
+            if(!navigator.clipboard||typeof navigator.clipboard.writeText!=="function")throw new Error("Clipboard unavailable");
+            await navigator.clipboard.writeText(value);
+        }catch(error){
+            if(activeConfiguration!==c)return;
+            // Alternatywa dla niezabezpieczonych kontekstów lub zablokowanego schowka.
+            item.field.focus();
+            item.field.select();
+            item.field.setSelectionRange(0,value.length);
+            let copied=false;
+            try{copied=document.execCommand("copy");}catch(e){}
+            if(!copied){
+                instructionStatus.textContent="Automatyczne kopiowanie jest niedostępne. Tekst został zaznaczony – możesz skopiować go ręcznie.";
+                instructionStatus.hidden=false;
+                return;
+            }
+        }
+        if(activeConfiguration!==c)return;
+        clearTimeout(item.timer);
+        item.button.textContent="Skopiowano!";
+        item.timer=setTimeout(()=>item.button.textContent=item.label,1800);
+    });
+}
 
 function clearResults(){
     activeConfiguration=null;
@@ -284,6 +470,7 @@ function clearResults(){
     diagramEmpty.hidden=false;
     setCopyEnabled(false);
     clearPixelMap();
+    clearInstruction();
 }
 function calculate(){
     const raw=wallCountInput.value.trim(),count=Number(raw);
@@ -320,6 +507,7 @@ function calculate(){
     diagramScroll.hidden=false;
     setCopyEnabled(true);
     renderPixelMap(c);
+    renderInstruction(c);
 }
 document.getElementById("decreaseButton").addEventListener("click",()=>{
     const n=Number(wallCountInput.value);
