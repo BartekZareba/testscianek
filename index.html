@@ -47,10 +47,22 @@ button:hover{filter:brightness(.9)}button:disabled{opacity:.4;cursor:not-allowed
 .copy-actions .copy-secondary{background:#293a31;border:1px solid #47745a;color:#d9efe1;min-width:0;padding:10px 6px}
 .copy-actions button:focus-visible{outline:2px solid #8ad2a7;outline-offset:3px}
 .copy-actions button:disabled:hover{filter:none}
+
+/* Mapa pikseli: podgląd w proporcjach fizycznych, eksport w rozmiarze 1:1. */
+.pixel-map-container{max-width:1440px;margin:20px auto 0;text-align:center}
+.pixel-map-intro{margin:-6px auto 18px;color:var(--muted);font-size:14px;line-height:1.5}
+.pixel-map-resolution{margin:0 auto 15px;font-size:clamp(20px,3vw,26px);font-weight:700;color:var(--text)}
+.pixel-map-preview{display:flex;justify-content:center;align-items:center;width:100%;margin:0 auto}
+#pixelMapCanvas{display:block;max-width:100%;height:auto;outline:1px solid #555;image-rendering:pixelated}
+.pixel-map-actions{max-width:650px;margin:20px auto 0}
+.pixel-map-actions button{width:100%;min-height:44px}
+.pixel-map-filename{margin:9px auto 0;color:var(--muted);font-size:12px;overflow-wrap:anywhere;line-height:1.5}
+.pixel-map-status{margin:9px auto 0;color:#ffbaba;font-size:13px;line-height:1.5}
+.pixel-map-note{max-width:750px;margin:14px auto 0;color:var(--muted);font-size:12px;line-height:1.5}
 </style>
 </head>
 <body>
-<div class="version">v1.5.1</div>
+<div class="version">v2.0</div>
 <main>
 <div class="container">
 <header><h1>Kalkulator ścianek LED</h1><p class="subtitle">Konfiguracja niestandardowego ekranu w NovaLCT</p></header>
@@ -99,6 +111,21 @@ button:hover{filter:brightness(.9)}button:disabled{opacity:.4;cursor:not-allowed
 <span class="legend-item"><i class="swatch" style="background:var(--gap)"></i>Marginesy wewnętrzne</span>
 </div>
 <p class="footnote">Wymiary w komórkach oznaczają wartości do wprowadzenia w odpowiednich polach konfiguracji NovaLCT. Schemat jest poglądowy — wielkości komórek nie odzwierciedlają proporcji pikselowych.</p>
+</section>
+<section class="container pixel-map-container" aria-labelledby="pixel-map-heading">
+<h2 id="pixel-map-heading">Mapa pikseli</h2>
+<p class="pixel-map-intro">Mapa referencyjna do przygotowania materiałów wideo w ViPlex</p>
+<p class="diagram-empty" id="pixelMapEmpty">Wybierz liczbę ścianek, aby wygenerować mapę pikseli.</p>
+<div id="pixelMapContent" hidden>
+<div class="pixel-map-resolution" id="pixelMapResolution" aria-live="polite"></div>
+<div class="pixel-map-preview"><canvas id="pixelMapCanvas" width="1" height="1" role="img" aria-label="Mapa pikseli ekranu LED"></canvas></div>
+</div>
+<div class="pixel-map-actions">
+<button type="button" id="downloadPixelMap" disabled>Pobierz mapę pikseli (.PNG)</button>
+<p class="pixel-map-filename" id="pixelMapFilename" hidden></p>
+<p class="pixel-map-status" id="pixelMapStatus" role="status" hidden></p>
+</div>
+<p class="pixel-map-note">Plik PNG ma dokładną rozdzielczość fizyczną ekranu (bez zaślepek NovaLCT). Czerwone strefy OFF oznaczają obszary niewyświetlane. Skalowanie podglądu nie zmienia wymiarów pobieranego pliku.</p>
 </section>
 </main>
 <script>
@@ -152,6 +179,101 @@ const diagramEmpty=document.getElementById("diagramEmpty");
 const diagramScroll=document.getElementById("diagramScroll");
 let activeConfiguration=null;
 
+// Generator mapy fizycznej. Nie korzysta z logicznej szerokości NovaLCT.
+const pixelMapCanvas=document.getElementById("pixelMapCanvas");
+const pixelMapContent=document.getElementById("pixelMapContent");
+const pixelMapEmpty=document.getElementById("pixelMapEmpty");
+const pixelMapResolution=document.getElementById("pixelMapResolution");
+const pixelMapFilename=document.getElementById("pixelMapFilename");
+const pixelMapStatus=document.getElementById("pixelMapStatus");
+const downloadPixelMap=document.getElementById("downloadPixelMap");
+const mapColors={top:["#493056","#155051","#55551e"],middle:"#151579",bottom:"#124b4c",off:"#d83b40",text:"#ffffff"};
+function mapFilename(c){
+    const unit=c.count===1?"scianka":c.count<=4?"scianki":"scianek";
+    return `Mapa_pikseli_${c.count}_${unit}_${c.physicalWidth}x${c.physicalHeight}.png`;
+}
+function clearPixelMap(){
+    // Zwalniamy poprzedni obraz i blokujemy pobranie nieaktualnej mapy.
+    pixelMapCanvas.width=1;
+    pixelMapCanvas.height=1;
+    pixelMapContent.hidden=true;
+    pixelMapEmpty.hidden=false;
+    pixelMapFilename.hidden=true;
+    pixelMapFilename.textContent="";
+    pixelMapResolution.textContent="";
+    pixelMapStatus.hidden=true;
+    pixelMapStatus.textContent="";
+    downloadPixelMap.disabled=true;
+}
+function renderPixelMap(c){
+    clearPixelMap();
+    const width=c.physicalWidth,height=c.physicalHeight;
+    pixelMapCanvas.width=width;
+    pixelMapCanvas.height=height;
+    const ctx=pixelMapCanvas.getContext("2d",{alpha:false});
+    if(!ctx){
+        pixelMapStatus.textContent="Nie można utworzyć mapy pikseli w tej przeglądarce.";
+        pixelMapStatus.hidden=false;
+        return;
+    }
+    function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h);}
+    function label(value,x,y,size,maxWidth,bold=false){
+        ctx.fillStyle=mapColors.text;
+        ctx.font=`${bold?"bold ":""}${size}px Arial, sans-serif`;
+        ctx.textAlign="center";
+        ctx.textBaseline="middle";
+        ctx.fillText(value,x,y,maxWidth);
+    }
+    // Dolne 400 px: czerwone tło, na które nakładamy dokładne obszary paneli.
+    rect(0,128,width,400,mapColors.off);
+    for(let i=0;i<c.count;i++){
+        const x=i*256,center=x+128;
+        rect(x,0,256,128,mapColors.top[i%mapColors.top.length]);
+        rect(x+28,128,200,200,mapColors.middle);
+        rect(x+28,328,200,200,mapColors.bottom);
+        label(`Panel górny ${i+1}`,center,55,18,240,true);
+        label("256 × 128",center,81,17,240);
+        label(`Panel środkowy ${i+1}`,center,218,16,188);
+        label("200 × 200",center,240,16,188);
+        label(`Panel dolny ${i+1}`,center,418,16,188);
+        label("200 × 200",center,440,16,188);
+    }
+    // Marginesy: 28 px na obu skrajach, 56 px pomiędzy modułami.
+    for(let i=0;i<=c.count;i++){
+        const edge=i===0||i===c.count;
+        const marginWidth=edge?28:56;
+        const center=i===0?14:i===c.count?width-14:i*256;
+        label("OFF",center,324,edge?10:12,marginWidth-4,true);
+        label(`${marginWidth}×400`,center,514,edge?8:11,marginWidth-4);
+    }
+    pixelMapCanvas.setAttribute("aria-label",`Mapa pikseli: ${c.count} śc., ${width} × ${height} pikseli`);
+    pixelMapResolution.textContent=`${width} × ${height} px`;
+    pixelMapFilename.textContent=mapFilename(c);
+    pixelMapEmpty.hidden=true;
+    pixelMapContent.hidden=false;
+    pixelMapFilename.hidden=false;
+    downloadPixelMap.disabled=false;
+}
+downloadPixelMap.addEventListener("click",()=>{
+    const c=activeConfiguration;
+    if(!c||downloadPixelMap.disabled)return;
+    pixelMapStatus.hidden=true;
+    try{
+        // Synchroniczny eksport zachowuje gest użytkownika również na urządzeniach mobilnych.
+        const url=pixelMapCanvas.toDataURL("image/png");
+        if(!url.startsWith("data:image/png;base64,"))throw new Error("PNG export failed");
+        const link=document.createElement("a");
+        link.href=url;
+        link.download=mapFilename(c);
+        document.body.appendChild(link);
+        try{link.click();}finally{link.remove();}
+    }catch(error){
+        pixelMapStatus.textContent="Nie udało się pobrać mapy pikseli. Spróbuj ponownie.";
+        pixelMapStatus.hidden=false;
+    }
+});
+
+
 function clearResults(){
     activeConfiguration=null;
     for(const id of ["physicalResolution","novaResolution","controller","columnCount","rowCount"]){
@@ -161,6 +283,7 @@ function clearResults(){
     diagramScroll.hidden=true;
     diagramEmpty.hidden=false;
     setCopyEnabled(false);
+    clearPixelMap();
 }
 function calculate(){
     const raw=wallCountInput.value.trim(),count=Number(raw);
@@ -196,6 +319,7 @@ function calculate(){
     diagramEmpty.hidden=true;
     diagramScroll.hidden=false;
     setCopyEnabled(true);
+    renderPixelMap(c);
 }
 document.getElementById("decreaseButton").addEventListener("click",()=>{
     const n=Number(wallCountInput.value);
